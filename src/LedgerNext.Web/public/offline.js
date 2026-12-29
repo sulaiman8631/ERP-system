@@ -66,7 +66,7 @@ export function network({ user, expired, changed, toast }) {
     if (path === "login") await remember(data);
     else if (path === "logout") await clear();
     else if (path === "boot") await booted(j);
-    else if (!data && text.length < 400000 && !/^(status|find\/|balance|offline\/|dist|users|audit|integrity)/.test(path)) put("seen", { at: Date.now(), data: j }, path).catch(() => {});
+    else if (!data && text.length < 400000 && !/^(status|find\/|balance|offline\/|dist|users|audit|integrity|pos\/(shift|slip|receipt))/.test(path)) put("seen", { at: Date.now(), data: j }, path).catch(() => {});
     return j;
   };
 
@@ -119,7 +119,7 @@ export function network({ user, expired, changed, toast }) {
     if (name === "balance" && p) { const a = p.accounts.find((x) => x.id == q.accountId); return typeof a?.balance === "number" ? { balance: waiting().reduce((s, e) => s + (e.doc.owed?.[a.id] ?? 0), a.balance) } : NONE; }
     const s = await get("seen", path);
     if (!s) return NONE;
-    toast(`بلا اتصال: هذه آخر نسخة محفوظة، من ${new Date(s.at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}`);
+    if (!name.startsWith("pos")) toast(`بلا اتصال: هذه آخر نسخة محفوظة، من ${new Date(s.at).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}`);
     return s.data;
   }
   function items(p, q) {

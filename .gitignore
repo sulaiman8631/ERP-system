@@ -15,5 +15,3 @@ node_modules/
 
 # Pictures taken from another program: the drawn ones in icons.js stand in for them
 src/LedgerNext.Web/public/icons/
-# Not finished
-src/LedgerNext.Web/public/pos.js

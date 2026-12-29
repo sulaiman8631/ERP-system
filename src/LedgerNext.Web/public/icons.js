@@ -29,8 +29,9 @@ const BIG = {
   users: `<circle cx="17" cy="16" r="7" fill="#f2c79b" stroke="#a97b4c"/><path d="M4 40c0-20 26-20 26 0z" fill="#3c86e0" stroke="#12458c"/><circle cx="35" cy="28" r="6" fill="none" stroke="#d6a020" stroke-width="4"/><path d="m31 33-8 9m3-3 3 3" stroke="#d6a020" stroke-width="4"/>`,
   types: `${sheet()}<path d="M9 5h24l6 6H9z" fill="#d6302a"/><path d="M14 18h5v5h-5zM14 27h5v5h-5z" fill="#4d95e6"/><path d="M23 20h12M23 30h12" stroke="#8a94a0" stroke-width="2"/>`, print: `<path d="M13 5h22v12H13z" fill="#fff" stroke="#8a94a0"/><path d="M5 17h38v17H5z" fill="#79838e" stroke="#40474f"/><path d="M12 28h24v14H12z" fill="#fff" stroke="#8a94a0"/><path d="M16 33h16M16 37h12" stroke="#8a94a0" stroke-width="2"/><circle cx="38" cy="22" r="2" fill="#6f6"/>`,
 };
+BIG.pos = '<path d="M10 4h22v14H10z" fill="#fff" stroke="#8a94a0"/><path d="M14 8h14M14 12h9" stroke="#8a94a0" stroke-width="2"/><path d="M7 17h30l5 15H3z" fill="#4d95e6" stroke="#12458c"/><path d="M11 21h5M19 21h5M27 21h5M10 26h5M19 26h5M28 26h6" stroke="#fff" stroke-width="3"/><path d="M3 32h40v11H3z" fill="#79838e" stroke="#40474f"/><path d="M18 37h10" stroke="#f5c22a" stroke-width="3"/>';
 BIG.devices = '<rect x="7" y="3" width="24" height="42" rx="4" fill="#3b444e" stroke="#1c2228"/><path d="M10 8h18v29H10z" fill="#cfe8fb"/><path d="M12 11h5v5h-5zM21 11h5v5h-5zM12 20h5v5h-5zM20 20h3v3h-3zM23 23h3v3h-3z" fill="#12458c"/><circle cx="19" cy="41" r="1.8" fill="#aab2bb"/><circle cx="36" cy="34" r="10" fill="#4aa93a" stroke="#1f6d10"/><path d="M31 32h8l-3-3M41 37h-8l3 3" stroke="#fff" stroke-width="2.4" fill="none"/>';
-const DRAWN = new Set(["devices"]); // no picture file
+const DRAWN = new Set(["devices", "pos"]); // no picture file
 BIG.transfer = BIG.move; BIG.income = BIG.balances; BIG.moveAll = BIG.stock; BIG.ageing = BIG.statement; BIG.salesReport = BIG.daily;
 const green = (d) => `<rect x="2" y="2" width="20" height="20" rx="3" fill="#2f9e3f" stroke="#17601f"/><path d="${d}" fill="#fff"/>`;
 const SMALL = {
@@ -46,7 +47,7 @@ const SMALL = {
 const photo = (name, drawn) => { const s = document.createElement("span"), i = new Image(); s.className = "ico"; s.ariaHidden = "true"; i.alt = ""; i.draggable = false; i.onerror = () => s.replaceWith(drawn()); i.src = `/icons/${name}.png`; s.append(i); return s; };
 export const big = (name) => DRAWN.has(name) ? svg(48, BIG[name]) : photo(name, () => svg(48, BIG[name]));
 /** Pictures of the small toolbar. */
-export const tool = (name) => photo({ cart: "sale" }[name] ?? name, () => svg(24, SMALL[name]));
+export const tool = (name) => name === "till" ? svg(48, BIG.pos) : photo({ cart: "sale" }[name] ?? name, () => svg(24, SMALL[name]));
 export const small = (name) => svg(24, SMALL[name]);
 const WORDS = [[/^حفظ|تطبيق/, "save"], [/^خروج$|^إغلاق$/, "exit"], [/Excel/, "excel"], [/طباعة|^PDF$/, "print"], [/^تنفيذ$/, "redo"], [/^المصدر$/, "windows"], [/السابقة/, "prev"], [/التالية/, "next"], [/^السند$/, "entry"], [/إلغاء|حذف|إزالة|مسح/, "del"], [/صلاحيات/, "key"], [/تقييد|إيقاف|إرجاع|إغلاق/, "cancel"], [/تحديث|إعادة|تراجع/, "redo"], [/تحويل|نسخ|مرتجع/, "copy"], [/جديد|إضافة|تقسيط/, "add"], [/تعديل/, "edit"], [/عرض|كشف/, "find"]];
 /** Puts a picture on a button, by what it says. */

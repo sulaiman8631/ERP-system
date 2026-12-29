@@ -69,11 +69,25 @@ sealed class MainWindow : Form
             {
                 if (!Ours(e.Source)) return;
                 if (e.TryGetWebMessageAsString() == "setup") await Choose();
+                else if (e.TryGetWebMessageAsString() == "printers") web.CoreWebView2?.PostWebMessageAsString("printers:" + System.Text.Json.JsonSerializer.Serialize(System.Drawing.Printing.PrinterSettings.InstalledPrinters.Cast<string>()));
+                else if (e.TryGetWebMessageAsString().StartsWith("print:", StringComparison.Ordinal)) { var ok = await Receipt(e.TryGetWebMessageAsString()[6..]); web.CoreWebView2?.PostWebMessageAsString(ok ? "printed:ok" : "printed:no"); }
                 else if (e.TryGetWebMessageAsString() == "firewall" && run?.Tablets.Port is > 0 and var port) { var done = await Task.Run(() => Firewall.Allow(port)); web.CoreWebView2?.PostWebMessageAsString(done ? "firewall:ok" : "firewall:no"); }
             };
             c.ProcessFailed += (_, e) => { if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke(() => c.Reload()); };
         }
         if (web.Source == at) web.CoreWebView2!.Reload(); else web.CoreWebView2!.Navigate(at.AbsoluteUri);
+    }
+    /// <summary>Prints the receipt on the page straight to the printer chosen for this computer, without the print window.</summary>
+    async Task<bool> Receipt(string how)
+    {
+        try
+        {
+            using var j = System.Text.Json.JsonDocument.Parse(how); var c = web.CoreWebView2!; var s = c.Environment.CreatePrintSettings();
+            s.PrinterName = j.RootElement.GetProperty("printer").GetString()!; s.PageWidth = j.RootElement.GetProperty("width").GetDouble() / 25.4; s.PageHeight = j.RootElement.GetProperty("height").GetDouble() / 25.4;
+            s.MarginTop = s.MarginBottom = s.MarginLeft = s.MarginRight = 3 / 25.4; s.ShouldPrintHeaderAndFooter = false; s.ShouldPrintBackgrounds = true;
+            return await c.PrintAsync(s) == CoreWebView2PrintStatus.Succeeded;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException or System.Text.Json.JsonException or KeyNotFoundException) { return false; } // the printer was removed, or is off
     }
     bool Ours(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out var u) && at != null && u.GetLeftPart(UriPartial.Authority) == at.GetLeftPart(UriPartial.Authority);
 

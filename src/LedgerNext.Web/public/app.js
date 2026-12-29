@@ -2,6 +2,7 @@ import { distribution } from "/dist.js";
 import { crystal } from "/crystal.js";
 import { designs } from "/designs.js";
 import { itemCards } from "/item.js";
+import { posPages } from "/pos.js";
 import { variantPages } from "/variants.js";
 import { foldText, network } from "/offline.js";
 import { big, decorate, small, tool as toolPic } from "/icons.js";
@@ -58,7 +59,7 @@ function toast(message, bad) {
   $("toast").textContent = message; $("toast").className = bad ? "err" : "";
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").textContent = ""; }, bad ? 9000 : 5000);
 }
-const net = network({ user: () => B?.user, toast, changed: () => { if ($("status")) drawStatus(); tabs.find((t) => t.key === "outbox")?.refresh(); }, expired: () => { if (B) loginScreen("انتهت الجلسة. سجّل الدخول من جديد، وستبقى مستنداتك المفتوحة كما هي"); } });
+const net = network({ user: () => B?.user, toast, changed: () => { document.dispatchEvent(new Event("line")); if ($("status")) drawStatus(); tabs.find((t) => t.key === "outbox")?.refresh(); }, expired: () => { if (B) loginScreen("انتهت الجلسة. سجّل الدخول من جديد، وستبقى مستنداتك المفتوحة كما هي"); } });
 /** Asks the server. With doc, a new document that cannot reach it is kept here, and the answer is { queued }. */
 const api = (path, data, doc) => net.call(path, data, doc);
 const KEPT = "الخادم غير متصل. حُفظ المستند على هذا الجهاز، وسيُرسل وحده عند عودة الاتصال";
@@ -230,6 +231,7 @@ function drawMenu() {
     group("سندات", Object.keys(VOUCHER).map((k) => can(k) && item(VOUCHER[k], () => voucherForm(k))), LINE, (can("cheque") || can("reports")) && [item("الشيكات الواردة", () => chequeList("in")), item("الشيكات الصادرة", () => chequeList("out"))], (can("receipt") || can("reports")) && item("الأقساط", planList), LINE, Object.keys(VOUCHER).map((k) => can(`view_${k}`) && item(`بحث: ${VOUCHER[k]}`, () => voucherList(k)))),
     group("فواتير", Object.keys(ORDER).map((k) => can(k === "purchase_order" ? "view_purchase" : "view_order") && item(ORDERS[k], () => orderList(k))), can("order") && item("المطلوب تجهيزه", demand), LINE, can("stock") && [item("مناقلة", () => room.stockForm("transfer")), item("تسوية جردية", () => room.stockForm("count"))], LINE,
       Object.keys(KIND).flatMap((k) => (can(k) ? typesOf(k).map((x) => item(x.name, () => invoiceForm(k, null, x))) : [])), LINE, Object.keys(KIND).map((k) => can(`view_${k}`) && item(`بحث: ${KINDS[k]}`, () => invoiceList(k))), B.hasOld && can("reports") && item("أرشيف كريستال", oldList)),
+    (can("pos") || can("pos_manage") || can("settings")) && group("نقطة البيع", can("pos") && item("فتح نقطة البيع", pos.sale), item("الورديات وإغلاق اليومية", pos.shiftList), can("settings") && [LINE, item("إعدادات نقطة البيع", pos.points), item("أزرار المواد", pos.groups)]),
     can("stock_reports") && group("تقارير مخزنية",
       sub("حركة المواد", item("حركة المواد - تفصيلي", () => movement()), item("حركة المواد - تجميعي", movements), LINE, (tracked.expiry = item("صلاحية المواد", expiryList)), item("المواد الراكدة", () => room.inventory("idle")), item("المواد الأكثر حركة", () => room.inventory("top")), item("الحد الأدنى والأعلى", () => room.inventory("limits")), (tracked.serial = item("تتبع رقم تسلسلي", serialList))),
       can("reports") && can("cost") && item("أرباح المواد", () => profits({ by: "item" })), LINE, item("جرد المواد", () => room.inventory()), item("حركة المستودعات", () => room.stockDocs()), LINE, item("ملخص يومي", daily)),
@@ -252,7 +254,7 @@ function drawStatus() {
 function shell() {
   const tool = (pic, name, fn) => h("button", { type: "button", title: name, ariaLabel: name, onclick: fn }, toolPic(pic));
   $("app").replaceChildren(h("div", { className: "shell" }, h("div", { className: "caption" }, small("gem"), h("span", { dir: "rtl" }, `Ledger Next للمحاسبة وإدارة المخزون : ${B.company}`)), h("nav", { className: "side" }),
-    h("div", { className: "area" }, h("div", { className: "tools" }, tool("home", "إظهار سطح المكتب", desktop), can("sale") && tool("cart", "فاتورة مبيع", () => invoiceForm("sale")), can("view_sale") && tool("find", "بحث فواتير المبيعات", () => invoiceList("sale")), tool("windows", "ترتيب النوافذ", arrange)),
+    h("div", { className: "area" }, h("div", { className: "tools" }, tool("home", "إظهار سطح المكتب", desktop), can("sale") && tool("cart", "فاتورة مبيع", () => invoiceForm("sale")), can("pos") && tool("till", "نقطة البيع", pos.sale), can("view_sale") && tool("find", "بحث فواتير المبيعات", () => invoiceList("sale")), tool("windows", "ترتيب النوافذ", arrange)),
       h("div", { className: "pages", id: "pages" }, h("div", { id: "desk" }))),
     h("div", { className: "tabs", id: "tabs", role: "tablist" }), h("div", { className: "status", id: "status" })));
   tabs = []; active = null; drawMenu(); drawStatus(); drawTabs();
@@ -334,7 +336,7 @@ function drawDesk() {
     [b(can("journal"), "entry", "سند قيد", () => voucherForm("journal")), b(can("receipt"), "receipt", "سند قبض", () => voucherForm("receipt")), b(can("payment"), "payment", "سند دفع", () => voucherForm("payment")), b(can("cheque"), "chequeIn", "الشيكات الواردة", () => chequeList("in")), b(can("cheque"), "chequeOut", "الشيكات الصادرة", () => chequeList("out"))],
     [b(can("reports"), "statement", "كشف حساب", () => statement()), b(can("reports"), "balances", "أرصدة الحسابات", trial), b(can("stock_reports"), "stock", "جرد المواد", () => room.inventory()), b(can("order"), "order", "طلبية مبيع", () => orderForm("sale_order")), b(can("reports") && can("cost"), "profit", "أرباح الفواتير", () => profits())],
     [b(can("order"), "demand", "المطلوب تجهيزه", demand), b(can("stock_reports"), "daily", "ملخص يومي", daily), b(can("view_sale"), "findSale", "بحث فواتير المبيعات", () => invoiceList("sale")), b(B.user.admin, "backup", "نسخ احتياطي فوري", backupNow), b(can("stock_reports"), "move", "حركة مادة", () => movement())],
-    [b(can("settings"), "types", "أنواع الفواتير", typeList), b(B.user.admin, "users", "إدارة المستخدمين", userList), b(can("settings"), "print", "إعدادات الطباعة", printPage), b(can("settings"), "options", "خيارات ملف", () => room.settings()), b(can("stock"), "transfer", "مناقلة", () => room.stockForm("transfer"))], [b(can("stock_reports"), "moveAll", "حركة إجمالي المواد", movements), b(can("reports"), "ageing", "أعمار الديون", () => ageing()), b(can("reports"), "salesReport", "تقارير المبيعات", () => salesReport()), b(can("reports") && can("cost"), "income", "قائمة الدخل", incomeStatement), b(can("settings"), "devices", "أجهزة المندوبين", () => dist.devices())], own,
+    [b(can("settings"), "types", "أنواع الفواتير", typeList), b(B.user.admin, "users", "إدارة المستخدمين", userList), b(can("settings"), "print", "إعدادات الطباعة", printPage), b(can("settings"), "options", "خيارات ملف", () => room.settings()), b(can("stock"), "transfer", "مناقلة", () => room.stockForm("transfer"))], [b(can("stock_reports"), "moveAll", "حركة إجمالي المواد", movements), b(can("reports"), "ageing", "أعمار الديون", () => ageing()), b(can("reports"), "salesReport", "تقارير المبيعات", () => salesReport()), b(can("pos"), "pos", "نقطة البيع", pos.sale), b(can("reports") && can("cost"), "income", "قائمة الدخل", incomeStatement), b(can("settings"), "devices", "أجهزة المندوبين", () => dist.devices())], own,
   ].map((r) => r.filter(Boolean)).filter((r) => r.length);
   // The full set keeps its columns; a user who sees less gets no holes.
   fill($("desk"), h("div", { className: "icons" }, B.user.admin ? rows.flatMap((r) => r.map((x, i) => { if (!i) x.classList.add("start"); return x; })) : rows.flat()), h("div", { className: "news", id: "news", hidden: true }));
@@ -437,17 +439,7 @@ function itemLines(t, head, { price, onchange = () => {}, sales, lines = [], kee
   function offer(l) {
     if (!price || l.manual) return;
     setPrice(l);
-    const q = number(l.qty), p = priceOf(l.it, l.unit), sum = (n, at) => mul(n, at, 10000) * 10;
-    if (!q || !sales) return;
-    const base = mul(q, l.unit.factor, 1000); let best = null;
-    for (const o of l.it.offers ?? []) {
-      const min = mul(o.min_qty, o.factor, 1000), x = { o, price: p, disc: 0, gift: 0, gain: 0 };
-      if (base < min || (o.level_id !== null && o.level_id !== (level() ?? 1))) continue;
-      if (o.kind === "percent") x.gain = x.disc = mul(sum(q, p), o.value, 100000) * 10;
-      else if (o.kind === "price") { x.price = mul(o.value, l.unit.factor, o.factor); x.gain = sum(q, p) - sum(q, x.price); }
-      else { const free = Math.floor(base / min) * mul(o.value, o.factor, 1000); x.gift = mul(free, 1000, l.unit.factor); if (mul(x.gift, l.unit.factor, 1000) !== free) continue; x.gain = sum(x.gift, p); }
-      if (x.gain > (best?.gain ?? 0)) best = x;
-    }
+    const best = sales ? bestOffer(l.it, l.unit, number(l.qty), priceOf(l.it, l.unit), level()) : null;
     if (!best) return;
     l.price.value = plain(best.price); l.disc.value = plain(best.disc); l.gift.value = plain(best.gift); l.offerId = best.o.id;
     if (best.gift) showGift(l);
@@ -500,6 +492,20 @@ function itemLines(t, head, { price, onchange = () => {}, sales, lines = [], kee
       return list.map((l) => { const q = parse(l.qty.value); if (!q && !keepZero) throw Error(`أدخل كمية ${l.it.name}`); return { itemId: l.it.id, unitId: l.unit.id, qty: q, orderLineId: l.orderLineId, expiry: l.expiry?.value || undefined, serials: l.serials && codes(l), ...(price && { price: parse(l.price.value), discount: parse(l.disc.value), gift: parse(l.gift.value), offerId: l.offerId, note: l.note.value, taxBp: l.tax ? parse(l.tax.value, 2) : 0 }) }; });
     },
   };
+}
+/** What the best of an item's offers gives on a quantity at a price, or null. */
+function bestOffer(it, unit, q, p, level) {
+  const sum = (n, at) => mul(n, at, 10000) * 10; if (!q) return null;
+  const base = mul(q, unit.factor, 1000); let best = null;
+  for (const o of it.offers ?? []) {
+    const min = mul(o.min_qty, o.factor, 1000), x = { o, price: p, disc: 0, gift: 0, gain: 0 };
+    if (base < min || (o.level_id !== null && o.level_id !== (level ?? 1))) continue;
+    if (o.kind === "percent") x.gain = x.disc = mul(sum(q, p), o.value, 100000) * 10;
+    else if (o.kind === "price") { x.price = mul(o.value, unit.factor, o.factor); x.gain = sum(q, p) - sum(q, x.price); }
+    else { const free = Math.floor(base / min) * mul(o.value, o.factor, 1000); x.gift = mul(free, 1000, unit.factor); if (mul(x.gift, unit.factor, 1000) !== free) continue; x.gain = sum(x.gift, p); }
+    if (x.gain > (best?.gain ?? 0)) best = x;
+  }
+  return best;
 }
 /** Quantity, name and lots of a saved line, on screen and on paper. */
 const withGift = (l, q = l.qty, g = l.gift) => (g ? `${qty(q)} + ${qty(g)} هدية` : qty(q));
@@ -672,25 +678,26 @@ function printPaper(make, over = {}) {
   const long = slip ? Math.ceil((Math.max(...[...box.children].map((x) => x.scrollHeight)) / 96) * 25.4) + 12 : 0;
   css.textContent = slip ? `@page{size:80mm ${Math.max(long, 81)}mm;margin:3mm}` : `@page{size:${size};margin:10mm}`;
   document.head.append(css);
-  const go = () => print(), pics = [...box.querySelectorAll("img")];
+  // The Windows program prints a receipt straight to its printer; a browser always asks.
+  const go = () => (over.printer ? window.chrome.webview.postMessage(`print:${JSON.stringify({ printer: over.printer, width: 80, height: Math.max(long, 81) })}`) : print()), pics = [...box.querySelectorAll("img")];
   pics.length ? Promise.all(pics.map((x) => x.decode().catch(() => {}))).then(go) : go();
 }
 addEventListener("afterprint", () => { $("print")?.remove(); $("pagesize")?.remove(); document.body.classList.remove("papers"); });
 
 // ---------- documents kept on this device ----------
-const printKept = (e) => e && printPaper(() => paper(e.doc), e.doc.print);
+const printKept = (e) => e && (e.doc.slip ? pos.printKept(e) : printPaper(() => paper(e.doc), e.doc.print));
 function outbox() {
   open("بانتظار الإرسال", (page) => {
     const STATE = { waiting: "بانتظار الاتصال", refused: "لم يُقبل", other: "لم يُرسل", sent: "أُرسل" }, mine = (e) => e.userId === B.user.id, list = [...net.queue].reverse();
-    const view = { invoices: invoiceView, orders: orderView, vouchers: voucherView };
+    const view = { invoices: invoiceView, orders: orderView, vouchers: voucherView, "pos/sale": invoiceView };
     const redo = (e) => run(null, async () => {
       const d = e.doc, sales = d.kind.startsWith("sale") || d.kind === "quote", pre = { ...d, order: undefined, redo: e.key, keepTax: true, type_id: e.data.typeId, pay: e.data.pay, paidPart: e.data.paid, lines: await withItems(d.lines, sales, d.account_id) };
       e.path === "orders" ? orderForm(d.kind, pre) : invoiceForm(d.kind, pre);
     });
     const buttons = (e) => h("div", { className: "bar" }, e.path !== "vouchers" && e.state !== "sent" && btn("طباعة", () => printKept(e), "link"),
       e.state !== "sent" && mine(e) && [...(e.state !== "refused" ? [] : [action("إعادة المحاولة", () => net.retry(e), "link"),
-        !can("back_date") && e.data.date !== localDay() && action("إرسال بتاريخ اليوم", () => net.retry({ ...e, doc: { ...e.doc, date: localDay() } }, { ...e.data, date: localDay() }), "link"),
-        e.path !== "vouchers" && !e.data.orderId && btn("تعديل", () => redo(e), "link")]),
+        e.path !== "pos/sale" && !can("back_date") && e.data.date !== localDay() && action("إرسال بتاريخ اليوم", () => net.retry({ ...e, doc: { ...e.doc, date: localDay() } }, { ...e.data, date: localDay() }), "link"),
+        e.path === "pos/sale" ? btn("إعادته إلى نقطة البيع", () => pos.restore(e), "link") : e.path !== "vouchers" && !e.data.orderId && btn("تعديل", () => redo(e), "link")]),
       action("حذف", async () => { if (confirm(`هل تريد حذف «${e.doc.title}» بمبلغ ${fmt(e.doc.total)}؟ لن يصل إلى الخادم ولا يمكن استرجاعه.`)) await net.drop(e.key); }, "link")]);
     fill(page, h("div", { className: "bar" }, h("h2", {}, "بانتظار الإرسال"), action("إرسال الآن", async () => { await net.go(); if (net.down) throw Error("ما زال الخادم غير متصل"); }, "go")),
       h("p", { className: "mute" }, net.down ? "الخادم غير متصل الآن. تُحفظ مستنداتك هنا وتُرسل وحدها عند عودة الاتصال." : "الخادم متصل. المستندات التي وصلت تبقى ظاهرة هنا ثلاثة أيام."),
@@ -1089,10 +1096,10 @@ const partyList = (kind) => {
   });
 };
 /** Pages behind a row of tabs; with side, the tabs stand in a column as on the edit card. */
-function tabbed(pages, side) {
+function tabbed(pages, side, first = 0) {
   pages = pages.filter(Boolean);
   const heads = pages.map(([name], i) => h("button", { type: "button", role: "tab", onclick: () => pick(i) }, name)), pick = (n) => pages.forEach(([, body], i) => { body.hidden = i !== n; heads[i].ariaSelected = String(i === n); });
-  pick(0);
+  pick(first);
   return h("div", { className: side ? "sidetabs" : "toptabs" }, h("div", { className: "theads", role: "tablist" }, heads), h("div", { className: "tbody" }, pages.map(([, body]) => body)));
 }
 const tabPage = (...rows) => h("div", { className: "fbox" }, rowsOf(rows));
@@ -1601,10 +1608,10 @@ function taxPage() {
 // ---------- users ----------
 // Rows of the permissions table: name, then the permission to see, to add and to cancel
 const PERM_ROWS = [["فواتير البيع", "view_sale", "sale", "void_sale"], ["مرتجع البيع", "view_sale_return", "sale_return", "void_sale_return"], ["فواتير الشراء وطلبياته", "view_purchase", "purchase", "void_purchase"], ["مرتجع الشراء", "view_purchase_return", "purchase_return", "void_purchase_return"], ["طلبيات البيع وعروض الأسعار", "view_order", "order"],
-  ["سندات القبض", "view_receipt", "receipt", "void_receipt"], ["سندات الدفع", "view_payment", "payment", "void_payment"], ["سندات القيد", "view_journal", "journal", "void_journal"], ["الشيكات", null, "cheque", "void_cheque"], ["المناقلة والجرد", null, "stock"], ["المواد والأسعار", null, "items"], ["العملاء والموردون", null, "parties"], ["شجرة الحسابات", null, "accounts"], ["التقارير المخزنية", "stock_reports"], ["كل التقارير", "reports"], ["الإعدادات وإقفال الفترات", null, "settings"]];
+  ["سندات القبض", "view_receipt", "receipt", "void_receipt"], ["سندات الدفع", "view_payment", "payment", "void_payment"], ["سندات القيد", "view_journal", "journal", "void_journal"], ["الشيكات", null, "cheque", "void_cheque"], ["المناقلة والجرد", null, "stock"], ["نقطة البيع والمرتجع فيها", null, "pos", "pos_return"], ["ورديات نقاط البيع كلها", "pos_manage"], ["المواد والأسعار", null, "items"], ["العملاء والموردون", null, "parties"], ["شجرة الحسابات", null, "accounts"], ["التقارير المخزنية", "stock_reports"], ["كل التقارير", "reports"], ["الإعدادات وإقفال الفترات", null, "settings"]];
 const PERM_GROUPS = [["تقييد المستخدم داخل المستند", ["price", "discount", "below_cost", "credit_over", "tax_edit", "back_date", "all_accounts"]], ["ما يراه المستخدم", ["balance", "quantity", "cost", "export"]]];
 const DOCS = ["sale", "sale_return", "purchase", "purchase_return", "receipt", "payment", "journal"];
-const ROLE_SETS = { "مندوب مبيعات": { perms: ["order", "sale", "sale_return", "receipt", "balance", "quantity"], own: true }, "كاشير": { perms: ["sale", "sale_return", "receipt", "quantity"] }, "أمين مستودع": { perms: ["stock", "items", "quantity", "stock_reports", "view_sale", "view_purchase", "view_order"] },
+const ROLE_SETS = { "مندوب مبيعات": { perms: ["order", "sale", "sale_return", "receipt", "balance", "quantity"], own: true }, "كاشير": { perms: ["pos", "pos_return", "receipt", "quantity"] }, "أمين مستودع": { perms: ["stock", "items", "quantity", "stock_reports", "view_sale", "view_purchase", "view_order"] },
   "محاسب": { perms: [...DOCS, ...DOCS.map((k) => `void_${k}`), "order", "cheque", "void_cheque", "price", "discount", "tax_edit", "back_date", "all_accounts", "balance", "quantity", "stock_reports", "reports", "cost", "export", "parties", "accounts"] } };
 /** Users on the right, the chosen one's details on the left; permissions and limits open in their own windows. */
 function userList() {
@@ -1647,6 +1654,8 @@ const dist = distribution({ h, fill, btn, action, api, query, open, dialog, tabl
 const onDesign = designs({ h, fill, table, select, field, labelled, api, dialog, toast, run, fmt, qty, words, boot: () => B });
 const itemCard = itemCards({ h, fill, field, check, btn, action, run, api, query, open, closeTab, dialog, table, select, accountBox, combo, tabbed, rowsOf, pairOf, small, out, toast, fmt, qty, plain, parse, mul, can, boot: () => B, reboot, printPaper, movement, smallPicture, showTracked, decorate, drawTabs, COST_BY, variants: () => variants });
 const variants = variantPages({ h, fill, field, check, btn, action, run, api, open, closeTab, dialog, table, select, tabbed, small, toast, fmt, qty, plain, parse, can, boot: () => B, printPaper, smallPicture, itemCard, drawTabs });
+const pos = posPages({ h, fill, field, labelled, rowsOf, check, btn, action, run, api, query, open, closeTab, dialog, table, select, accountBox, combo, period, small, out, toast, fmt, qty, plain, parse, mul, uuid, localDay, can, boot: () => B, net, typesOf, taxOf, bestOffer, printPaper, tabbed, drawTabs, variants: () => variants, KEPT, views: { invoice: invoiceView, voucher: voucherView }, refreshPos: async () => { const t = tabs.find((x) => x.key === "pos"); await t?.refresh(); } });
+window.chrome?.webview?.addEventListener("message", (e) => { if (typeof e.data !== "string" || !e.data.startsWith("printed:")) return; dispatchEvent(new Event("afterprint")); if (e.data !== "printed:ok") toast("لم تُطبع الورقة. تحقق من طابعة الإيصالات ثم أعد الطباعة", true); });
 const room = crystal({ h, labelled, foldText, fill, field, check, btn, action, run, api, query, open, closeTab, dialog, table, select, accountBox, itemLines, docHead, docFrame, invoiceForm, orderForm, sheet, span, fold, wide, tabbed, COST_BY, out, toast, fmt, qty, parse, mul, uuid, localDay, can, listPage, capped, printPaper, paperBtns, movement, itemDialog, boot: () => B, reboot, drawMenu, drawStatus,
   pages: { backupNow, itemList, offerList, printPage, yearClose, oldList, userList, audit, password, chequeList, dist, typeList, taxSettings, taxPage } });
 
