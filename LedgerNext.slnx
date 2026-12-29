@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LedgerNext.Core/LedgerNext.Core.csproj" />
+    <Project Path="src/LedgerNext.Desktop/LedgerNext.Desktop.csproj" />
+    <Project Path="src/LedgerNext.Server/LedgerNext.Server.csproj" />
+    <Project Path="src/LedgerNext.Web/LedgerNext.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bridge/Bridge.csproj" />
+  </Folder>
+</Solution>

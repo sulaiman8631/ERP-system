@@ -1,0 +1,16 @@
+import { call } from "./bridge.ts";
+export const findItems = (db: any, ...a: any[]) => call("trade.findItems", db, ...a);
+export const saveItem = (db: any, ...a: any[]) => call("trade.saveItem", db, ...a);
+export const taxRate = (db: any, ...a: any[]) => call("trade.taxRate", db, ...a);
+export const warehouseFor = (db: any, ...a: any[]) => call("trade.warehouseFor", db, ...a);
+export const reservedQty = (db: any, ...a: any[]) => call("trade.reservedQty", db, ...a);
+export const unitOf = (db: any, ...a: any[]) => call("trade.unitOf", db, ...a);
+export const stockDoc = (db: any, ...a: any[]) => call("trade.stockDoc", db, ...a);
+export const stockReport = (db: any, ...a: any[]) => call("trade.stockReport", db, ...a);
+export const addInvoice = (db: any, ...a: any[]) => call("trade.addInvoice", db, ...a);
+export const voidInvoice = (db: any, ...a: any[]) => call("trade.voidInvoice", db, ...a);
+export const invoices = (db: any, ...a: any[]) => call("trade.invoices", db, ...a);
+export const invoice = (db: any, ...a: any[]) => call("trade.invoice", db, ...a);
+export const daily = (db: any, ...a: any[]) => call("trade.daily", db, ...a);
+export const getItem = (db: any, ...a: any[]) => call("trade.getItem", db, ...a);
+export const toBaseQty = (db: any, ...a: any[]) => call("trade.toBaseQty", db, ...a);

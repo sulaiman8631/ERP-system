@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../LedgerNext.Core/LedgerNext.Core.csproj" />
+    <EmbeddedResource Include="public/**" LogicalName="public/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Using Include="LedgerNext.U" Static="true" />
+  </ItemGroup>
+</Project>

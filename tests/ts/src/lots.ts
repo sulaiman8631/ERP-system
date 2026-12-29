@@ -1,0 +1,11 @@
+import { call } from "./bridge.ts";
+export const serialList = (db: any, ...a: any[]) => call("lots.serialList", db, ...a);
+export const serialsAreNew = (db: any, ...a: any[]) => call("lots.serialsAreNew", db, ...a);
+export const lotsIn = (db: any, ...a: any[]) => call("lots.lotsIn", db, ...a);
+export const lotsOut = (db: any, ...a: any[]) => call("lots.lotsOut", db, ...a);
+export const reverseLots = (db: any, ...a: any[]) => call("lots.reverseLots", db, ...a);
+export const changeTrack = (db: any, ...a: any[]) => call("lots.changeTrack", db, ...a);
+export const expiryReport = (db: any, ...a: any[]) => call("lots.expiryReport", db, ...a);
+export const serialHistory = (db: any, ...a: any[]) => call("lots.serialHistory", db, ...a);
+export const lotsOf = (db: any, ...a: any[]) => call("lots.lotsOf", db, ...a);
+export const saveLots = (db: any, ...a: any[]) => call("lots.saveLots", db, ...a);
